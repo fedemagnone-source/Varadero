@@ -419,10 +419,9 @@ $("out").addEventListener("click",e=>{const t=e.target;
 });
 $("q").addEventListener("input",render);
 /* ---------- estadísticas ---------- */
-// Umbrales: el ranking muestra jugadores con MIN_PJ partidos o más, y los rankings
-// que dependen del resultado (% de victorias, diferencia de gol) solo con MIN_RES presencias o más
-// (la ficha de cada jugador muestra todas sus estadísticas, sin este segundo mínimo)
-// (se calculan con los partidos que tienen resultado cargado).
+// Umbrales: el ranking muestra jugadores con MIN_PJ presencias o más. Los rankings de % de victorias y
+// diferencia de gol piden MIN_RES partidos con resultado (goles cargados), y el de nota MIN_RES partidos con nota.
+// La ficha de cada jugador muestra todas sus estadísticas, sin este segundo mínimo.
 const MIN_PJ=10,MIN_RES=20;
 // Navegación: inicio con tarjetas y secciones (con #ancla, así el botón "atrás" del teléfono vuelve al inicio).
 // SOLO = se abrió con el link de la votación (?votar): muestra únicamente la votación.
@@ -540,14 +539,14 @@ function table(ms){
   const s=S.get(x.n);s.pj++;if(x.mvp)s.mvp++;if(x.arq)s.arq++;if(x.nota!=null){s.ns+=x.nota;s.nn++}
   if(x.has){s.jr++;s.gf+=x.f;s.gc+=x.c;s[x.r.toLowerCase()]++;s.res.push(x.r)}
  });
- return [...S.values()].map(s=>{const full=s.pj>=MIN_RES;return {...s,full,pct:full&&s.jr?s.g/s.jr:null,dg:full&&s.jr?s.gf-s.gc:null,nota:s.nn?s.ns/s.nn:null}});
+ return [...S.values()].map(s=>({...s,full:s.jr>=MIN_RES,pct:s.jr?s.g/s.jr:null,dg:s.jr?s.gf-s.gc:null,nota:s.nn?s.ns/s.nn:null}));
 }
 const RANKS=[
  {k:"pj",l:"Presencias",v:s=>s.pj,f:v=>v,ok:()=>true,note:()=>`Partidos jugados. Jugadores con ${MIN_PJ} partidos o más.`},
- {k:"pct",l:"% victorias",v:s=>s.pct,f:pc,ok:s=>s.full&&s.jr>0,note:()=>`Solo jugadores con ${MIN_RES} partidos o más. Se calcula sobre los partidos con resultado cargado.`},
- {k:"nota",l:"Nota",v:s=>s.nota,f:f1,ok:s=>s.nota!=null,note:()=>"Promedio de los puntajes cargados en la hoja."},
+ {k:"pct",l:"% victorias",v:s=>s.pct,f:pc,ok:s=>s.jr>=MIN_RES,note:()=>`Solo jugadores con ${MIN_RES} partidos con resultado o más.`},
+ {k:"nota",l:"Nota",v:s=>s.nota,f:f1,ok:s=>s.nn>=MIN_RES,note:()=>`Promedio de los puntajes de la votación. Solo jugadores con ${MIN_RES} partidos con nota o más.`},
  {k:"mvp",l:"MVP",v:s=>s.mvp,f:v=>v,ok:s=>s.mvp>0,note:()=>"Veces elegido MVP (si es compartido, suma para todos)."},
- {k:"dg",l:"Dif. de gol",v:s=>s.dg,f:sg,ok:s=>s.full&&s.jr>0,note:()=>`Goles a favor menos en contra. Solo jugadores con ${MIN_RES} partidos o más.`}
+ {k:"dg",l:"Dif. de gol",v:s=>s.dg,f:sg,ok:s=>s.jr>=MIN_RES,note:()=>`Goles a favor menos en contra. Solo jugadores con ${MIN_RES} partidos con resultado o más.`}
 ];
 const ini=n=>String(n).trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
 function renderStats(){
@@ -725,8 +724,8 @@ function drawMvp(m){
  return c;
 }
 function drawRanking({R,L,per}){
- const [c,x]=lienzo(),res=R.k==="pct"||R.k==="dg";
- cabecera(x,"Ranking · "+per,R.l,`Jugadores con ${res?MIN_RES:MIN_PJ} partidos o más`);
+ const [c,x]=lienzo(),sub=R.k==="pct"||R.k==="dg"?`Jugadores con ${MIN_RES} partidos con resultado o más`:R.k==="nota"?`Jugadores con ${MIN_RES} partidos con nota o más`:`Jugadores con ${MIN_PJ} partidos o más`;
+ cabecera(x,"Ranking · "+per,R.l,sub);
  const val=s=>R.f(R.v(s)),mx=Math.max(...L.map(s=>Math.abs(R.v(s))))||1;
  let y=150;
  if(L.length>=3){
