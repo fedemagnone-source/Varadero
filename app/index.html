@@ -180,7 +180,7 @@ a.btn{display:inline-block;font-weight:600;font-size:.95rem;border-radius:8px;pa
 <div id="vban" class="vban" hidden></div>
 <section id="home" hidden><p class="hint" id="hoy" style="margin:-4px 0 12px"></p><div id="homeCards" class="hcards"></div></section>
 <section id="lock" hidden><div class="lockb"><div style="font-size:40px" aria-hidden="true">🔒</div><h2 style="margin:0">Sección para la comisión</h2>
-<p class="hint" style="margin:0">Ingresá la clave para armar equipos. Se pide una sola vez en este teléfono.</p>
+<p class="hint" style="margin:0" id="locktxt">Ingresá la clave. Se pide una sola vez en este teléfono y sirve para Estadísticas y Armar equipos.</p>
 <input id="pw" type="password" autocomplete="off" aria-label="Clave"><button id="pwok">Entrar</button><p id="pwerr" class="err" style="margin:0"></p></div></section>
 <section id="addp" hidden><div id="addb"></div></section>
 
@@ -429,14 +429,16 @@ const SOLO=/[?&]votar\b/.test(location.search);
 const HASH={home:"",eq:"#equipos",lock:"#equipos",add:"#equipos",st:"#estadisticas",vo:"#votacion"};
 const deHash=()=>SOLO?"vo":({"#equipos":"eq","#estadisticas":"st","#votacion":"vo"}[location.hash]||"home");
 const eqOk=()=>fetchS("eqok")==="1";
+let LOCKFOR="eq";
 let M=null,TAB=deHash(),RK="pj",DET=null;
 function setTab(t,sinHash){
- if(t==="eq"&&!eqOk())t="lock";
+ // Estadísticas y Armar equipos son para la comisión: misma clave, se pide una vez por teléfono
+ if((t==="eq"||t==="st")&&!eqOk()){LOCKFOR=t;t="lock"}
  TAB=t;const eq=t==="eq";
  $("home").hidden=t!=="home";$("lock").hidden=t!=="lock";$("addp").hidden=t!=="add";
  $("sel").hidden=!eq;$("ctl").hidden=!eq;$("out").hidden=!eq;$("cnt2").hidden=!eq;$("stats").hidden=t!=="st";$("vote").hidden=t!=="vo";$("vban").hidden=true;
  $("back").hidden=t==="home"||SOLO;$("back").textContent=t==="add"?"← Equipos":"← Inicio";
- $("ttl").textContent={home:"Varadero App",eq:"Armar equipos",lock:"Armar equipos",add:"Agregar jugador",st:"Estadísticas",vo:SOLO?"🗳 Votación":"Votación"}[t];
+ $("ttl").textContent={home:"Varadero App",eq:"Armar equipos",lock:LOCKFOR==="st"?"Estadísticas":"Armar equipos",add:"Agregar jugador",st:"Estadísticas",vo:SOLO?"🗳 Votación":"Votación"}[t];
  if(!sinHash&&!SOLO&&location.hash!==HASH[t])history.pushState(null,"",HASH[t]||location.pathname);
  if(t==="home")renderHome();if(t==="st")renderStats();if(t==="vo")renderVote();if(t==="add")renderAdd();
  if(t==="lock"){$("pw").value="";$("pwerr").textContent=""}
@@ -448,7 +450,7 @@ $("back").addEventListener("click",()=>{setTab(TAB==="add"?"eq":"home");window.s
 function probarClave(){
  const ok=$("pw").value.trim().toUpperCase()===String(CFG.token||"LEON").toUpperCase();
  if(!ok){$("pwerr").textContent="Clave incorrecta.";return}
- store("eqok","1");setTab("eq",true);window.scrollTo(0,0);
+ store("eqok","1");setTab(LOCKFOR||"eq",true);window.scrollTo(0,0);
 }
 $("pwok").addEventListener("click",probarClave);
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")probarClave()});
@@ -491,7 +493,7 @@ function renderHome(){
  const card=(cls,ic,t,sub,attr,extra)=>`<button class="hc ${cls}" ${attr}><span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${sub}</small>${extra||""}</span>${cls==="off"?"":'<span class="go" aria-hidden="true">›</span>'}</button>`;
  if(v)h+=card("v","🗳","Votación",esc(fjue(v.f).replace(/^juernes/,"Juernes"))+" · cierra el domingo a la medianoche",'data-go="vo"',`<span class="pill">Abierta · votaron ${v.votaron.length} de ${v.a.length+v.b.length}</span>`);
  else if(m){const best=mvpList(m).find(x=>x.mvp);h+=`<div class="hc m"><span class="ic" aria-hidden="true">⭐</span><span><b>MVP del ${esc(fjue(m.f).replace(/^partido del /,""))}</b><small>${esc(m.mvp.length>3?m.mvp.length+" empatados":m.mvp.join(" y "))}${best&&best.v!=null?" · nota "+f1(best.v):""}</small></span><button data-mvpshare style="margin-left:auto;flex:none">Compartir</button></div>`}
- h+=card("","📊","Estadísticas","Rankings, fichas, cara a cara y resúmenes",'data-go="st"');
+ h+=card("","📊","Estadísticas",(eqOk()?"":"🔒 ")+"Rankings, fichas, cara a cara y resúmenes",'data-go="st"');
  h+=card("","⚽","Armar equipos",(eqOk()?"":"🔒 ")+"Elegí los 10 de hoy y armá equipos parejos",'data-go="eq"');
  if(!v)h+=card("off","🗳","Votación","Abre el jueves a las 23 h, después del partido",'disabled');
  $("homeCards").innerHTML=h;

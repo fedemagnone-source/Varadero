@@ -32,7 +32,8 @@ CONFIGURACIÓN (una sola vez)
 CÓMO SE USA LA APP
 - Al abrir aparece el inicio con tarjetas: Votación (resaltada si está abierta) o el MVP del último juernes,
   Estadísticas y Armar equipos. El botón "atrás" del teléfono vuelve al inicio.
-- Armar equipos pide una clave una sola vez por teléfono: es la misma "token" de app/config.json.
+- Estadísticas y Armar equipos son para la comisión: piden una clave una sola vez por teléfono (la misma
+  para las dos), que es la "token" de app/config.json. La votación queda abierta para todos.
   Es una protección casual: alguien con conocimientos técnicos podría ver los datos igual.
 - En Armar equipos, "＋ Jugador" pide nombre y puntajes y agrega una fila al final de la pestaña Jugadores
   (el total se completa con una fórmula y ORDEN queda vacía para que la acomodes).
