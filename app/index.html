@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px soli
 .bar .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .lg{display:flex;justify-content:space-between;font-size:.75rem;font-weight:600}
 .sc{font-size:.75rem;color:var(--mute);text-align:center}
+.pctsel{margin-left:6px;padding:1px 2px;font-size:.85rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:auto;opacity:.6}.pctsel.low{opacity:1;border-color:#f39c12;color:#f39c12;font-weight:700}.pctl{color:#f39c12}
 .gkb{background:transparent;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:1rem;opacity:.45;line-height:1.4}
 .gkb.on{opacity:1;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}
 .opt{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:.92rem}
@@ -207,7 +208,7 @@ a.btn{display:inline-block;font-weight:600;font-size:.95rem;border-radius:8px;pa
 <div id="toast" role="alert" aria-live="assertive"></div>
 <div id="pv" hidden role="dialog" aria-modal="true" aria-label="Vista previa de la imagen"><img alt=""><div class="row"><button class="pw" data-pvs>📤 Compartir</button><button class="po" data-pvd>⬇️ Descargar</button></div><button class="pc" data-pvc>Cerrar</button></div>
 <script>
-let P=[],K=[],sel=new Set(),gk=new Set(),cands=[],page=0;
+let P=[],K=[],sel=new Set(),gk=new Set(),PCT=new Map(),cands=[],page=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const num=v=>parseFloat(String(v).replace(",","."));
@@ -218,13 +219,13 @@ function fetchS(k){try{return localStorage.getItem(k)}catch(e){return null}}
 // keep=true: actualización por detrás; conserva la selección de jugadores y arqueros, y los equipos armados
 // si los jugadores no cambiaron
 function apply(cols,out,cfg,conservar){
- const antes=conservar&&P.length?{sel:[...sel].map(i=>P[i]&&P[i].name),gk:[...gk].map(i=>P[i]&&P[i].name),firma:JSON.stringify([K,P])}:null;
+ const antes=conservar&&P.length?{sel:[...sel].map(i=>P[i]&&P[i].name),gk:[...gk].map(i=>P[i]&&P[i].name),pct:[...PCT].map(([i,f])=>[P[i]&&P[i].name,f]),firma:JSON.stringify([K,P])}:null;
  // ORDEN (y cualquier columna "orden") solo sirve para ordenar la hoja: no es una habilidad
  const keep=cols.map((_,j)=>j).filter(j=>!/^orden$/i.test(String(cols[j]).trim()));
  cols=keep.map(j=>cols[j]);out=out.map(p=>({...p,v:keep.map(j=>p.v[j])}));
  K=cols;P=out;M=cfg&&Array.isArray(cfg.partidos)?cfg.partidos:null;VOT=cfg&&Array.isArray(cfg.votaciones)?cfg.votaciones:[];
- sel=new Set(P.length<=10?P.map((_,i)=>i):[]);gk=new Set();
- if(antes){const ix=n=>P.findIndex(p=>p.name===n);antes.sel.map(ix).filter(i=>i>=0).forEach(i=>sel.add(i));antes.gk.map(ix).filter(i=>i>=0&&sel.has(i)).forEach(i=>gk.add(i))}
+ sel=new Set(P.length<=10?P.map((_,i)=>i):[]);gk=new Set();PCT=new Map();
+ if(antes){const ix=n=>P.findIndex(p=>p.name===n);antes.sel.map(ix).filter(i=>i>=0).forEach(i=>sel.add(i));antes.gk.map(ix).filter(i=>i>=0&&sel.has(i)).forEach(i=>gk.add(i));antes.pct.forEach(([n,f])=>{const i=ix(n);if(i>=0&&sel.has(i))PCT.set(i,f)})}
  $("fis").innerHTML=K.map((k,i)=>`<option value="${i}">${esc(k)}</option>`).join("");
  let g=cfg&&cfg.fis!=null?K.indexOf(cfg.fis):-1;if(g<0)g=K.findIndex(k=>/f[ií]s|physic|stamina|resist/i.test(k));if(g>=0)$("fis").value=g;if(cfg&&cfg.bonus!=null)$("bonus").value=cfg.bonus;
  if(TAB!=="add"&&TAB!=="lock")setTab(TAB,true);render();
@@ -250,7 +251,7 @@ function ordenLista(){
  return ORDL;
 }
 function render(){
- const q=norm($("q").value),O=ordenLista(),fila=i=>{const p=P[i];return !norm(p.name).includes(q)?"":`<div class="pl ${sel.has(i)?"on":""}${sel.size>=10&&!sel.has(i)?" off":""}" role="checkbox" aria-checked="${sel.has(i)}" aria-disabled="${sel.size>=10&&!sel.has(i)}" tabindex="0" data-i="${i}"><input type="checkbox" tabindex="-1" ${sel.has(i)?"checked":""} ${sel.size>=10&&!sel.has(i)?"disabled":""}><b>${esc(p.name)}</b><button class="gkb ${gk.has(i)?"on":""}" data-gk="${i}" title="Arquero" aria-pressed="${gk.has(i)}" ${sel.size>=10&&!sel.has(i)?"disabled":""}>🧤</button></div>`};
+ const q=norm($("q").value),O=ordenLista(),fila=i=>{const p=P[i];return !norm(p.name).includes(q)?"":`<div class="pl ${sel.has(i)?"on":""}${sel.size>=10&&!sel.has(i)?" off":""}" role="checkbox" aria-checked="${sel.has(i)}" aria-disabled="${sel.size>=10&&!sel.has(i)}" tabindex="0" data-i="${i}"><input type="checkbox" tabindex="-1" ${sel.has(i)?"checked":""} ${sel.size>=10&&!sel.has(i)?"disabled":""}><b>${esc(p.name)}</b><button class="gkb ${gk.has(i)?"on":""}" data-gk="${i}" title="Arquero" aria-pressed="${gk.has(i)}" ${sel.size>=10&&!sel.has(i)?"disabled":""}>🧤</button>${sel.has(i)?`<select class="pctsel${PCT.has(i)?" low":""}" data-pct="${i}" title="¿Está al 100%?" aria-label="Estado físico de ${esc(p.name)}">${PCTS.map(v=>`<option value="${v}"${Math.round((PCT.get(i)||1)*100)===v?" selected":""}>${v}%</option>`).join("")}</select>`:""}</div>`};
  const r1=O.rec.map(fila).join(""),r2=O.resto.map(fila).join("");
  $("list").innerHTML=r1+(r1&&r2?`<p class="hint lsep">Hace tiempo que no vienen</p>`:"")+r2;
  if(!$("list").innerHTML.trim())$("list").innerHTML='<p class="hint">Sin resultados.</p>';
@@ -260,10 +261,12 @@ const setHH=()=>document.documentElement.style.setProperty("--hh",$("top").offse
 if(window.ResizeObserver)new ResizeObserver(setHH).observe($("top"));window.addEventListener("resize",setHH);setHH();
 let tt;function toast(m){const t=$("toast");clearTimeout(tt);t.textContent=m;t.className="show";tt=setTimeout(()=>{t.className=""},3200)}
 function addSel(i){if(sel.has(i))return true;if(sel.size>=10){toast("Ya elegiste 10 jugadores. Sacá a alguien para sumar otro.");return false}$("err").textContent="";sel.add(i);return true}
-function toggle(el){const i=+el.dataset.i;if(sel.has(i)){sel.delete(i);gk.delete(i);$("err").textContent=""}else if(!addSel(i))return;render()}
-$("list").addEventListener("click",e=>{const g=e.target.closest(".gkb");if(g){const i=+g.dataset.gk;$("err").textContent="";if(gk.has(i))gk.delete(i);else if(gk.size>=2){toast("Máximo 2 arqueros por partido.");return}else if(addSel(i))gk.add(i);else return;render();return}const el=e.target.closest(".pl");if(el)toggle(el)});
-$("list").addEventListener("keydown",e=>{if(e.target.closest(".gkb"))return;if(e.key===" "||e.key==="Enter"){const el=e.target.closest(".pl");if(el){e.preventDefault();toggle(el);$("list").querySelector(`[data-i="${el.dataset.i}"]`).focus()}}});
-$("none").onclick=()=>{sel.clear();gk.clear();$("err").textContent="";render()};
+const PCTS=[100,90,80,70,60,50];
+function toggle(el){const i=+el.dataset.i;if(sel.has(i)){sel.delete(i);gk.delete(i);PCT.delete(i);$("err").textContent=""}else if(!addSel(i))return;render()}
+$("list").addEventListener("click",e=>{if(e.target.closest(".pctsel"))return;const g=e.target.closest(".gkb");if(g){const i=+g.dataset.gk;$("err").textContent="";if(gk.has(i))gk.delete(i);else if(gk.size>=2){toast("Máximo 2 arqueros por partido.");return}else if(addSel(i))gk.add(i);else return;render();return}const el=e.target.closest(".pl");if(el)toggle(el)});
+$("list").addEventListener("change",e=>{const t=e.target.closest(".pctsel");if(!t)return;const i=+t.dataset.pct,v=+t.value;if(v>=100)PCT.delete(i);else PCT.set(i,v/100);render();const nt=$("list").querySelector(`[data-pct="${i}"]`);if(nt)nt.focus()});
+$("list").addEventListener("keydown",e=>{if(e.target.closest(".gkb,.pctsel"))return;if(e.key===" "||e.key==="Enter"){const el=e.target.closest(".pl");if(el){e.preventDefault();toggle(el);$("list").querySelector(`[data-i="${el.dataset.i}"]`).focus()}}});
+$("none").onclick=()=>{sel.clear();gk.clear();PCT.clear();$("err").textContent="";render()};
 
 const pop=x=>{let c=0;while(x){x&=x-1;c++}return c};
 function build(){
@@ -271,11 +274,11 @@ function build(){
  const ids=[...sel].sort((a,b)=>a-b),n=ids.length;
  if(n!==10){const f=10-n;toast(f>0?"Faltan "+f+(f>1?" jugadores":" jugador")+" para llegar a 10.":"Elegí exactamente 10 jugadores.");return}
  if(gk.size>2){toast("Máximo 2 arqueros por partido.");return}
- const k=n/2,m=K.length,V=ids.map(i=>P[i].v);
+ const k=n/2,m=K.length,V=ids.map(i=>P[i].v.map(x=>x*(PCT.get(i)||1)));
  const VIS0=K.map((_,j)=>j).filter(j=>!/arquer|total/i.test(K[j])),VIS=VIS0.length?VIS0:K.map((_,j)=>j);
  const tot=Array(m).fill(0);V.forEach(v=>v.forEach((x,j)=>tot[j]+=x));
  const G=ids.map(id=>gk.has(id)),gkN=G.filter(Boolean).length,fj=+$("fis").value,bonus=Math.max(0,parseFloat($("bonus").value)||0);
- const FI=ids.map(id=>P[id].v[fj]);
+ const FI=V.map(v=>v[fj]);
  const all=[];
  (function rec(i,c,mask){
   if(c===k){all.push(mask);return}
@@ -390,7 +393,7 @@ function show(keep){
   c.ids.forEach((id,i)=>(c.mask>>i&1?A:B).push(P[id]));
   const VV=K.map((_,j)=>j).filter(j=>!/arquer|total/i.test(K[j])),nv=VV.length||1;
   const sa=VV.reduce((a,j)=>a+c.sa[j],0)/nv,sb=VV.reduce((a,j)=>a+c.sb[j],0)/nv;
-  const li=t=>t.slice().sort((x,y)=>avg(y)-avg(x)).map(p=>`<li>${esc(p.name)}${gk.has(P.indexOf(p))?" 🧤":""}</li>`).join("");
+  const li=t=>t.slice().sort((x,y)=>avg(y)-avg(x)).map(p=>{const i=P.indexOf(p);return `<li>${esc(p.name)}${gk.has(i)?" 🧤":""}${PCT.has(i)?` <small class="pctl">(${Math.round(PCT.get(i)*100)}%)</small>`:""}</li>`}).join("");
   const bars=K.map((kk,j)=>{
    const d=c.sa[j]-c.sb[j],w=Math.min(50,Math.abs(d)/SC*50);
    const bar=Math.abs(d)<0.05?"":`<i class="${d>0?"ia":"ib"}" style="width:${w}%"></i>`;
