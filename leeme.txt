@@ -37,6 +37,9 @@ CÓMO SE USA LA APP
   Es una protección casual: alguien con conocimientos técnicos podría ver los datos igual.
 - En Armar equipos, "＋ Jugador" pide nombre y puntajes y agrega una fila al final de la pestaña Jugadores
   (el total se completa con una fórmula y ORDEN queda vacía para que la acomodes).
+- Al marcar a un jugador aparece al lado un porcentaje (100% por defecto). Si no está al 100%
+  (lesionado, recién recuperado, etc.) elegí 90% a 50%: para armar los equipos sus puntajes (ataque,
+  defensa y físico) se multiplican por ese porcentaje. Es solo para ese armado, no cambia la hoja.
 - El link de la votación (varadero.netlify.app/?votar) abre solo la votación, sin el resto de la app.
 - La lista de "¿Quiénes juegan hoy?" se ordena sola: primero los que vinieron en los últimos 30 juernes
   (de más a menos), después el resto por presencias totales. La columna ORDEN de Jugadores ya no hace falta.
