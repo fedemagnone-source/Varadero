@@ -161,7 +161,8 @@ function agregarPartido(o) {
 // y la lista de quiénes ya votaron. Al cerrar se escriben en Partidos los promedios
 // (puntajes_a / puntajes_b) y el MVP (promedio más alto; si hay empate, todos los empatados),
 // y esos datos se borran. Si nadie votó, la fila queda igual.
-// La votación se cierra sola la próxima vez que alguien abre la app después del plazo.
+// Si votan todos los jugadores del partido, se cierra en el momento con el último voto.
+// Si no, se cierra sola la próxima vez que alguien abre la app después del plazo.
 // Opcional: Activadores > Agregar activador > cerrarVotaciones, cada hora, para cerrarla sin esperar.
 const VOTO_ABRE = "23:00";   // hora de apertura, el mismo día del partido
 
@@ -252,10 +253,35 @@ function votar(o) {
     if (t.v.indexOf(votante) >= 0) throw new Error(votante + " ya votó en esta votación");
     jug.forEach(function (p, k) { t.s[p] = (t.s[p] || 0) + notas[k]; t.c[p] = (t.c[p] || 0) + 1; });
     t.v.push(votante);
-    PropertiesService.getScriptProperties().setProperty(claveVoto(o.f), JSON.stringify(t));
+    const props = PropertiesService.getScriptProperties();
+    // Si ya votaron todos los del partido, se cierra en el momento, sin esperar al plazo
+    if (jug.every(function (p) { return t.v.indexOf(p) >= 0; })) {
+      escribirResultado(T, fila, t);
+      props.deleteProperty(claveVoto(o.f));
+      return { ok: true, votaron: t.v, cerrada: true };
+    }
+    props.setProperty(claveVoto(o.f), JSON.stringify(t));
     return { ok: true, votaron: t.v };
   } finally {
     lock.releaseLock();
+  }
+}
+
+// Escribe en la fila i de Partidos los promedios (puntajes_a / puntajes_b) y, si está vacío, el MVP.
+// t = totales anónimos de la votación
+function escribirResultado(T, i, t) {
+  const a = lista(T.v[i][T.C.a]), b = lista(T.v[i][T.C.b]), prom = {};
+  a.concat(b).forEach(function (p) { prom[p] = t.c[p] ? t.s[p] / t.c[p] : null; });
+  const txt = function (eq) {
+    return eq.map(function (p) { return prom[p] === null ? "-" : String(Math.round(prom[p] * 100) / 100); }).join(" / ");
+  };
+  // formato texto para que la hoja no convierta "3 / 4" en una fecha
+  T.h.getRange(i + 1, T.C.pa + 1).setNumberFormat("@").setValue(txt(a));
+  T.h.getRange(i + 1, T.C.pb + 1).setNumberFormat("@").setValue(txt(b));
+  if (!String(T.v[i][T.C.mvp]).trim()) {
+    const vals = Object.keys(prom).filter(function (p) { return prom[p] !== null; });
+    const mx = Math.max.apply(null, vals.map(function (p) { return prom[p]; }));
+    T.h.getRange(i + 1, T.C.mvp + 1).setValue(vals.filter(function (p) { return Math.abs(prom[p] - mx) < 1e-9; }).join(" / "));
   }
 }
 
@@ -287,19 +313,7 @@ function cerrarVotaciones(v) {
       if (!todas[claveVoto(f)]) continue;
       const t = JSON.parse(todas[claveVoto(f)]);
       if (!t.v || !t.v.length) { props.deleteProperty(claveVoto(f)); continue; }
-      const a = lista(T.v[i][T.C.a]), b = lista(T.v[i][T.C.b]), prom = {};
-      a.concat(b).forEach(function (p) { prom[p] = t.c[p] ? t.s[p] / t.c[p] : null; });
-      const txt = function (eq) {
-        return eq.map(function (p) { return prom[p] === null ? "-" : String(Math.round(prom[p] * 100) / 100); }).join(" / ");
-      };
-      // formato texto para que la hoja no convierta "3 / 4" en una fecha
-      T.h.getRange(i + 1, T.C.pa + 1).setNumberFormat("@").setValue(txt(a));
-      T.h.getRange(i + 1, T.C.pb + 1).setNumberFormat("@").setValue(txt(b));
-      if (!String(T.v[i][T.C.mvp]).trim()) {
-        const vals = Object.keys(prom).filter(function (p) { return prom[p] !== null; });
-        const mx = Math.max.apply(null, vals.map(function (p) { return prom[p]; }));
-        T.h.getRange(i + 1, T.C.mvp + 1).setValue(vals.filter(function (p) { return Math.abs(prom[p] - mx) < 1e-9; }).join(" / "));
-      }
+      escribirResultado(T, i, t);
       props.deleteProperty(claveVoto(f));
       cerro = true;
     }
