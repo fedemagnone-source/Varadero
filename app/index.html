@@ -703,32 +703,34 @@ function barra(x,X,Y,W,H,frac,color){
  rr(x,X,Y,W,H,H/2);x.fillStyle=C2.card;x.fill();x.strokeStyle=C2.line;x.lineWidth=1;x.stroke();
  if(frac>0){rr(x,X,Y,Math.max(H,W*Math.min(1,frac)),H,H/2);x.fillStyle=color;x.fill()}
 }
+// Placa del MVP: solo el nombre del MVP; las notas del resto van sin nombre, separadas por equipo
 function drawMvp(m){
  const [c,x]=lienzo(),l=mvpList(m),jue=new Date(m.f+"T12:00:00").getDay()===4,best=l.find(p=>p.mvp)||l[0];
  const larga=new Date(m.f+"T12:00:00").toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  cabecera(x,jue?"Votación del juernes":"Votación del partido",jue?"MVP del juernes":"MVP del partido",larga);
- rr(x,20,136,500,92,18);x.fillStyle=C2.card;x.fill();x.strokeStyle=C2.gold;x.lineWidth=2;x.stroke();
- ficha2(x,72,182,36,best.n,C2.gold,C2.gold);
- tx(x,"⭐ MVP",124,166,"800 13px "+FS2,C2.gold);
- tx(x,m.mvp.length>1?m.mvp.join(" y "):best.n,124,198,"800 28px "+FG2,C2.ink,"left",280);
- tx(x,m.mvp.length>1?"MVP compartido · el mejor puntaje de la noche":"Equipo "+best.t.toUpperCase()+" · el mejor puntaje de la noche",124,218,"13px "+FS2,C2.mute,"left",280);
- if(best.v!=null){tx(x,f1(best.v),496,194,"800 40px "+FG2,C2.gold,"right");tx(x,"NOTA",496,214,"700 11px "+FS2,C2.mute,"right")}
- let y=262;
- if(m.ga!=null&&m.gb!=null){
-  const pill=(cx,t,bg,fg)=>{rr(x,cx-48,y-20,96,28,14);x.fillStyle=bg;x.fill();tx(x,t,cx,y-1,"700 14px "+FS2,fg,"center")};
-  pill(166,"Equipo A",C2.a,"#111");pill(374,"Equipo B",C2.b,"#fff");
-  tx(x,m.ga+" – "+m.gb,270,y+4,"800 30px "+FG2,C2.ink,"center");y=306;
- }
- const h=Math.min(32,(630-y)/l.length);
- l.forEach((p,i)=>{
-  const Y=y+i*h;
-  tx(x,i+1,34,Y,"700 13px "+FS2,C2.mute,"center");
-  x.beginPath();x.arc(58,Y-5,5,0,2*Math.PI);x.fillStyle=p.t==="a"?C2.a:C2.b;x.fill();
-  tx(x,p.n+(p.mvp?" ⭐":""),72,Y,"700 16px "+FS2,C2.ink,"left",200);
-  if(p.v!=null){barra(x,290,Y-11,160,10,p.v/5,p.mvp?C2.gold:C2.ok);tx(x,f1(p.v),512,Y,"800 16px "+FS2,C2.ink,"right")}
-  else tx(x,"–",512,Y,"800 16px "+FS2,C2.mute,"right");
+ x.beginPath();x.arc(270,190,58,0,2*Math.PI);x.fillStyle="rgba(183,121,31,.14)";x.fill();
+ x.beginPath();x.arc(270,190,50,0,2*Math.PI);x.fillStyle=C2.card;x.fill();x.lineWidth=4;x.strokeStyle=C2.gold;x.stroke();
+ tx(x,"⭐",270,209,"52px "+FS2,C2.ink,"center");
+ const ns=m.mvp.length?m.mvp:[best.n],nom=ns.length>1?ns.slice(0,-1).join(", ")+" y "+ns[ns.length-1]:ns[0];
+ let s=46;x.font=`800 ${s}px ${FG2}`;while(s>24&&x.measureText(nom).width>480){s-=2;x.font=`800 ${s}px ${FG2}`}
+ tx(x,nom,270,306,`800 ${s}px ${FG2}`,C2.ink,"center");
+ if(best.v!=null){tx(x,f1(best.v),270,378,"800 64px "+FG2,C2.gold,"center")}
+ x.strokeStyle=C2.line;x.lineWidth=1;x.beginPath();x.moveTo(28,412.5);x.lineTo(512,412.5);x.stroke();
+ const res=m.ga!=null&&m.gb!=null;
+ [["a",28,res?m.ga:null],["b",284,res?m.gb:null]].forEach(([t,X,g])=>{
+  const W=228;rr(x,X,434,W,32,16);x.fillStyle=t==="a"?C2.a:C2.b;x.fill();
+  const fg=t==="a"?"#111":"#fff";tx(x,"Equipo "+t.toUpperCase(),X+16,455,"700 15px "+FS2,fg);
+  if(g!=null)tx(x,g,X+W-16,456,"800 18px "+FS2,fg,"right");
+  const L=l.filter(p=>p.t===t).sort((p,q)=>(q.v==null?-1:q.v)-(p.v==null?-1:p.v));
+  const st=L.length>5?Math.min(28,124/(L.length-1)):28;
+  L.forEach((p,i)=>{const Y=500+i*st;
+   if(p.mvp)tx(x,"⭐",X+8,Y+1,"14px "+FS2,C2.ink,"left");
+   if(p.v!=null){barra(x,X+30,Y-10,140,10,p.v/5,p.mvp?C2.gold:(t==="a"?C2.a:C2.b));tx(x,f1(p.v),X+W-4,Y,"800 16px "+FS2,p.mvp?C2.gold:C2.ink,"right")}
+   else tx(x,"–",X+W-4,Y,"800 16px "+FS2,C2.mute,"right");
+  });
  });
- pie(x,"notas de 1 a 5, votación anónima");
+ x.strokeStyle=C2.line;x.lineWidth=1;x.beginPath();x.moveTo(0,640.5);x.lineTo(540,640.5);x.stroke();
+ tx(x,"Varadero App",28,662,"700 12px "+FS2,C2.green);
  return c;
 }
 function drawRanking({R,L,per}){
