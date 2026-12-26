@@ -987,6 +987,10 @@ function premiosHist(){
  const desde=EQUIPOS_REALES_DESDE.slice(0,4);
  g=ganadores(T.filter(t=>t.jr>=2*MIN_RES).map(t=>({n:t.name,v:Math.round(t.pct*100)})));out.push({ic:"🏆",t:"Mejor % de victorias",d:`Desde ${desde}, con ${2*MIN_RES} partidos o más`,...g,fmt:v=>v+"%",u:"de partidos ganados"});
  g=ganadores(T.filter(t=>t.jr>=2*MIN_RES).map(t=>({n:t.name,v:t.dg})));out.push({ic:"➕",t:"Mejor diferencia de gol",d:`Desde ${desde}, con ${2*MIN_RES} partidos o más`,...g,fmt:sg,u:"goles de diferencia"});
+ // Los olvidados que dicen presente: 30+ partidos, y desde OLV_DESDE solo entre 1 y 5
+ const OLV_DESDE="2024",olvS={};ms.forEach(m=>{const y=String(m.f).slice(0,4);jugM(m).forEach(n=>{const o=olvS[n]||(olvS[n]={n,p:0,r:0,ys:{},u:""});o.p++;o.u=m.f;if(y>=OLV_DESDE)o.r++;else o.ys[y]=(o.ys[y]||0)+1})});
+ const olv=Object.values(olvS).filter(o=>o.p>=30&&o.r>=1&&o.r<=5).sort((a,b)=>b.p-a.p).slice(0,4).map(o=>{const ys=Object.keys(o.ys).sort(),b=ys.reduce((x,y)=>o.ys[y]>o.ys[x]?y:x,ys[0]);return {n:o.n,p:o.p,e:ys[0]===ys[ys.length-1]?ys[0]:ys[0]+" – "+ys[ys.length-1],best:o.ys[b]+" en "+b,u:new Date(o.u+"T12:00:00").toLocaleDateString("es",{day:"numeric",month:"numeric",year:"numeric"})}});
+ if(olv.length)out.push({tipo:"olvidados",ic:"👋",t:"Los olvidados que dicen presente",d:"Eran fijos, casi desaparecieron… pero cada tanto vuelven",l:olv,nota:`Jugaron 30 o más partidos y apenas 1 a 5 desde ${OLV_DESDE}`});
  const pa={};ms.forEach(m=>{const y=String(m.f).slice(0,4);pa[y]=(pa[y]||0)+1});const mxA=Math.max(...Object.values(pa));
  const wr=ms.filter(conRes);
  out.push({tipo:"numeros",ic:"📈",t:"Los números de Varadero",d:`${y0} – ${y1}`,nums:[[ms.length,"juernes jugados"],[Object.keys(pa).length,"temporadas"],[T.length,"jugadores distintos"],[mxA,"récord en un año ("+yj(Object.keys(pa).filter(y=>pa[y]===mxA))+")"],[wr.reduce((a,m)=>a+m.ga+m.gb,0),`goles desde ${desde}`],[f1(wr.reduce((a,m)=>a+m.ga+m.gb,0)/wr.length),"goles por partido"]]});
@@ -1023,6 +1027,16 @@ function drawPremio(o,kick){
   tx(x,o.u,270,396,"16px "+FS2,C2.mute,"center");
   [[m.a,135,m.ga>m.gb],[m.b,405,m.gb>m.ga]].forEach(([l,cx,gan])=>{l.forEach((n,i)=>tx(x,n,cx,448+i*32,"700 18px "+FS2,C2.ink,"center",220));if(gan){const Y=448+l.length*32+8;rr(x,cx-40,Y-18,80,26,13);x.fillStyle=C2.ok;x.fill();tx(x,"GANÓ",cx,Y,"800 12px "+FS2,C2.on,"center")}});
   x.strokeStyle=C2.line;x.lineWidth=1;x.beginPath();x.moveTo(270.5,424);x.lineTo(270.5,610);x.stroke();
+ }else if(o.tipo==="olvidados"){
+  o.l.forEach((r,i)=>{const Y=156+i*118;
+   rr(x,24,Y,492,104,16);x.fillStyle=C2.card;x.fill();x.strokeStyle=C2.line;x.lineWidth=1;x.stroke();
+   tx(x,r.n,44,Y+44,"800 32px "+FG2,C2.ink,"left",340);
+   tx(x,"Época: "+r.e+"  ·  mejor año: "+r.best,44,Y+70,"500 13px "+FS2,C2.mute,"left",360);
+   tx(x,"👋 Dijo presente el "+r.u,44,Y+90,"700 13px "+FS2,C2.a,"left",360);
+   tx(x,r.p,496,Y+52,"800 46px "+FG2,C2.gold,"right");
+   tx(x,"PARTIDOS",496,Y+72,"700 11px "+FS2,C2.mute,"right");
+  });
+  tx(x,o.nota,270,628,"500 12px "+FS2,C2.mute,"center",492);
  }else if(o.tipo==="numeros"){
   medalla(x,270,212,52,o.ic);
   o.nums.forEach(([v,l],i)=>{const X=24+(i%2)*252,Y=290+Math.floor(i/2)*114;rr(x,X,Y,240,100,16);x.fillStyle=i===0?C2.green:C2.card;x.fill();if(i){x.strokeStyle=C2.line;x.lineWidth=1;x.stroke()}
